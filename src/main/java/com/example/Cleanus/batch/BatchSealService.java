@@ -26,30 +26,35 @@ public class BatchSealService {
     @Value("${cleanus.batch.time-days:14}") int timeThresholdDays;
 
     @Transactional
-    public Optional<Batch> trySealForLedger(Long ledgerid) {
+    public Optional<Batch> trySealForLedger(Long ledgerId) {
         // Instant.EPOCH 의 사용 이유 : 아직 봉인된 배치가 없는 서비스 초기일 때를 대비한 부분.
         // EPOCH : 시간의 초기값을 의미 (UTC 1970-01-01T00:00:00Z)
-        var from = batchRepo.findTopByLedgerIdOrderByAtDesc(ledgerid)
-                .map(Batch::getToAt).orElse(Instant.EPOCH);
-        var to = Instant.now();
+        Instant from = batchRepo.findTopByLedgerIdOrderByToAtDesc(ledgerId)
+                .map(Batch::getToAt)
+                .orElse(Instant.EPOCH);
 
-        var txs = txRepo.findByLedgerIdAndTxAtBetween(ledgerid, from, to);
+        Instant now = Instant.now();
+
+        var txs = txRepo.findByLedgerIdAndTxAtBetween(ledgerId, from, now);
         if (txs.isEmpty()) return Optional.empty();
 
         // 일정한 해시를 위한 정렬 규칙 적용 ( 1순위:거래시각 / 2순위:고유ID / 3순위:거래금액)
         txs.sort(Comparator
                 .comparing(com.example.Cleanus.transaction.Transaction::getTxAt)
-                .thenComparing(com.example.Cleanus.transaction.Transaction::getProviderTxId)
-                .thenComparing(t -> t.getAmount()));
+                .thenComparing(com.example.Cleanus.transaction.Transaction::getProviderTxId,
+                        Comparator.nullsFirst(String::compareTo))
+                .thenComparing(com.example.Cleanus.transaction.Transaction::getAmount));
 
         boolean sizeOK = txs.size() >= sizeThreshold;
-        boolean timeOK = Duration.between(from, to).toDays() >= timeThresholdDays;
-        if(!(sizeOK || timeOK)) return Optional.empty();
+        boolean timeOK = Duration.between(from, now).toDays() >= timeThresholdDays;
+        if (!(sizeOK || timeOK)) return Optional.empty();
+
+        Instant lastTxAt = txs.get(txs.size() - 1).getTxAt();
 
         var b = Batch.builder()
-                .ledgerId(ledgerid)
+                .ledgerId(ledgerId)
                 .fromAt(from)
-                .toAt(to)
+                .toAt(lastTxAt)
                 .txCount(txs.size())
                 .status(BatchStatus.SEALED)
                 .sealedAt(Instant.now())

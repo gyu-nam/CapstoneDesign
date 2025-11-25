@@ -11,8 +11,10 @@ public interface BatchRepository extends JpaRepository<Batch,Long> {
     List<Batch> findByStatus(BatchStatus status);
 
     // 마지막 봉인 시점을 알아내서, 새로 봉인하려는 Batch의 기준점을 설정 가능.
-    Optional<Batch> findTopByLedgerIdOrderByAtDesc(Long ledgerId);
+    Optional<Batch> findTopByLedgerIdOrderByToAtDesc(Long ledgerId);
 
     // 특정 시점 이후 생성된 배치들을 조회하여, '최근 앵커링 내역 보기' 등 주로 Frontend UI 기능으로 사용.
-    List<Batch> findByLedgerIdAndToAtAfter(Long ledgerId, Instant after);
+    Optional<Batch> findTopByLedgerIdAndFromAtLessThanEqualAndToAtGreaterThanEqualOrderByToAtDesc(
+            Long ledgerId, Instant txAt1, Instant txAt2
+    );
 }

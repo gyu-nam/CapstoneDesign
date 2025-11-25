@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/groups")
 @RequiredArgsConstructor
@@ -24,24 +26,30 @@ public class GroupController {
         return ResponseEntity.ok(new GroupResponse(g.getId(), g.getName(), g.getOwnerUserId()));
     }
 
-    @PatchMapping("/{groupId}/password")
+    @PostMapping("/{groupId}/password")
     public ResponseEntity<?> changePassword(@PathVariable Long groupId,
-                                            @Valid @RequestBody ChangePasswordRequest req,
+                                            @RequestParam String newPassword,
                                             HttpSession session) {
         Long userId = (Long) session.getAttribute("loginUser");
         if (userId ==null) return ResponseEntity.status(401).body("로그인이 필요합니다.");
 
-        groupService.changeGroupPassword(userId, groupId, req.getNewPassword());
+        groupService.changeGroupPassword(userId, groupId, newPassword);
         return ResponseEntity.ok("그룹 비밀번호가 정상적으로 변경되었습니다.");
     }
 
-    @GetMapping("/{groupid}")
+    @GetMapping("/{groupId}")
     public ResponseEntity<?> get(@PathVariable Long groupId, HttpSession session) {
         Long userId = (Long) session.getAttribute("loginUser");
         if (userId ==null) return ResponseEntity.status(401).body("로그인이 필요합니다.");
 
         Group g = groupService.getGroup(groupId);
         return ResponseEntity.ok(new GroupResponse(g.getId(), g.getName(), g.getOwnerUserId()));
+    }
+
+    @GetMapping("/{groupId}/password/status")
+    public ResponseEntity<?> passwordStatus(@PathVariable Long groupId) {
+        boolean isSet = groupService.isPasswordSet(groupId);
+        return ResponseEntity.ok(Map.of("isSet", isSet));
     }
 
     // DTO

@@ -1,48 +1,65 @@
 package com.example.Cleanus.transaction;
 
+import com.example.Cleanus.account.Account;
+import com.example.Cleanus.ledger.Ledger;
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
-@Table(name = "transactions",
-        // 자주 조회되는 컬럼 조합에 관한 인덱스를 생성하여, 조회 성능 향상을 돕는다.
+@Table(
+        name = "transactions",
         indexes = {
-                // 특정 장부("ledger_id")의 날짜별("tx_at") 거래 내역 조회
-                @Index(name="idx_tx_ledger_dt", columnList = "ledger_id, tx_at"),
-                // Mock API로부터 받은 거래 고유키('provider_tx_id")를 기준으로 조회
-                @Index(name="idx_tx_provider", columnList = "provider_tx_id")
+                @Index(name = "idx_tx_ledger_dt", columnList = "ledger_id, tx_at"),
+                @Index(name = "idx_tx_provider",  columnList = "provider_tx_id")
         },
-        // "ledger_id + provider_tx_id" 조합이 유일해야 한다는 의미.
-        uniqueConstraints = @UniqueConstraint(
-                name ="uk_ledger_provider",
-                columnNames = {"ledger_id", "provider_tx_id"})
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_tx_account_provider", columnNames = {"account_id", "provider_tx_id"})
+        }
 )
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Transaction {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name="ledger_id", nullable = false)
-    private Long ledgerId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "account_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_tx_account"))
+    private Account account;
 
-    @Column(name="fintech_use_num", length=64, nullable = false)
-    private String fintechUseNum;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "ledger_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_tx_ledger"))
+    private Ledger ledger;
 
-    @Column(name="provider_tx_id", length=64, nullable = false)
+    @Column(name = "provider_tx_id", nullable = false, length = 100)
     private String providerTxId;
 
-    @Column(name ="tx_at", nullable = false)
+    @Column(name = "tx_at", nullable = false)
     private Instant txAt;
 
-    @Column(name ="shop_name", nullable = false, length = 200)
+    @Column(name = "shop_name", nullable = false, length = 200)
     private String shopName;
 
-    @Column(name="amount", nullable = false, precision=19, scale = 2)
+    @Column(name = "amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
-    @Column(name="leaf_hash", length=66)
+    /** keccak-256 leaf (0x + 64hex) */
+    @Column(name = "leaf_hash", length = 66)
     private String leafHash;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) createdAt = Instant.now();
+        if (ledger == null && account != null) {
+            ledger = account.getLedger();
+        }
+    }
 }

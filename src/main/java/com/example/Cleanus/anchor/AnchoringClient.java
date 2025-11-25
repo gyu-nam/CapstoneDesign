@@ -19,7 +19,7 @@ public class AnchoringClient {
     @Value("${cleanus.anchor.node.retry.max-attempts:3}")
     private int maxAttempts;
 
-    @Value("${cleanus.anchor.node.retry.backoff-ms:200")
+    @Value("${cleanus.anchor.node.retry.backoff-ms:200}")
     private int backoffMs;
 
     @Value("${cleanus.anchor.node.read-timeout-sec:10}")

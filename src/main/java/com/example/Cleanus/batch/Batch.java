@@ -10,7 +10,7 @@ import java.time.Instant;
     // BatchSealService.java에서 새로운 Batch를 봉인 전, 가장 최근 봉인 시점 이후의 거래들만 다시 수집하기 위해 사용.
     // BatchSealScheduler.java에서 '마지막 봉인 시점 이후 새 거래가 있는지'확인 할 때 사용.
     // AnchoringService.java에서 장부(Ledger)별로 시간 순 Batch 리스트를 조회할 때 사용.
-    indexes = @Index(name="idx_batch_ledger_from", columnList="ledger_id, from_at"))
+    indexes = @Index(name="idx_batch_ledger_to", columnList="ledger_id, to_at"))
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Batch {
 

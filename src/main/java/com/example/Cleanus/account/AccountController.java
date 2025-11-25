@@ -7,11 +7,12 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/ledgers/{ledgerId}/account")
-public class AccoutController {
+public class AccountController {
     private final AccountService accountService;
 
     private Long requireLogin(HttpSession session) {
@@ -21,16 +22,22 @@ public class AccoutController {
     }
 
     @PostMapping
-    public ResponseEntity<?> create(@PathVariable Long ledgerId,
-                                    @Valid @RequestBody UpsertAccountRequest req,
-                                    HttpSession session) {
+    public ResponseEntity<AccountResponse> create(@PathVariable Long ledgerId,
+                                                  @Valid @RequestBody UpsertAccountRequest req,
+                                                  HttpSession session,
+                                                  UriComponentsBuilder uri) {
         requireLogin(session);
         Account acc = accountService.createForLedger(ledgerId, req.bankName, req.accountNumber, req.displayName);
-        return ResponseEntity.ok(new AccountResponse(acc.getId(), acc.getDisplayName(), acc.getBankName(), acc.getAccountLast4()));
+
+        var location = uri.path("/api/ledgers/{ledgerId}/account").buildAndExpand(ledgerId).toUri();
+
+        return ResponseEntity
+                .created(location)
+                .body(new AccountResponse(acc.getId(), acc.getDisplayName(), acc.getBankName(), acc.getAccountLast4()));
     }
 
     @PutMapping
-    public ResponseEntity<?> replace(@PathVariable Long ledgerId,
+    public ResponseEntity<AccountResponse> replace(@PathVariable Long ledgerId,
                                      @Valid @RequestBody UpsertAccountRequest req,
                                      HttpSession session) {
         requireLogin(session);
@@ -39,7 +46,7 @@ public class AccoutController {
     }
 
     @GetMapping
-    public ResponseEntity<?> get(@PathVariable Long ledgerId, HttpSession session) {
+    public ResponseEntity<AccountResponse> get(@PathVariable Long ledgerId, HttpSession session) {
         requireLogin(session);
         Account acc = accountService.getByLedger(ledgerId);
         return ResponseEntity.ok(new AccountResponse(acc.getId(), acc.getDisplayName(), acc.getBankName(), acc.getAccountLast4()));

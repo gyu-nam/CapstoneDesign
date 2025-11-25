@@ -52,6 +52,12 @@ dependencies {
     // Test
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    //Security
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    //Jsoup
+    implementation 'org.jsoup:jsoup:1.17.2'
 }
 
 tasks.named('test') {

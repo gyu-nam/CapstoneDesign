@@ -14,9 +14,14 @@ import org.springframework.stereotype.Service;
 public class MailService {
 
     @Value("${sendgrid.api-key}") private String apiKey;
-    @Value("${app.mail.from}")    private String fromEmail;
+    @Value("${app.mail.from}") private String fromEmail;
 
     public void sendCodeMail(String to, String code, int expMin) throws Exception {
+        if (apiKey == null || apiKey.isBlank())
+            throw new IllegalStateException("SendGrid API key가 설정되지 않았습니다.");
+        if (fromEmail == null || fromEmail.isBlank())
+            throw new IllegalStateException("발신자 이메일(from)이 설정되지 않았습니다.");
+
         Email from = new Email(fromEmail, "CleanUs");
         Email toEmail = new Email(to);
         String subject = "이메일 인증코드";
@@ -26,7 +31,7 @@ public class MailService {
         SendGrid sg = new SendGrid(apiKey);
         Request request = new Request();
         request.setMethod(Method.POST);
-        request.setEndpoint("auth/send");
+        request.setEndpoint("mail/send");
         request.setBody(mail.build());
 
         Response response = sg.api(request);

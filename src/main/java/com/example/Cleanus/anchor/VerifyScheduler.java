@@ -16,7 +16,7 @@ public class VerifyScheduler {
     private final BatchRepository batchRepo;
     private final VerificationService verificationService;
 
-    @Scheduled(cron = "${cleanus.anchor.verify.cron:0 * * * * *}")
+    @Scheduled(cron = "${cleanus.verify.run.cron:0 * * * * *}")
     public void verifyVerifyingBatches() {
         var verifying = batchRepo.findByStatus(BatchStatus.VERIFYING);
         for (Batch b : verifying) {
